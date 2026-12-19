@@ -1,9 +1,9 @@
 # DYM — Draw Your Music
 
-This repository stores the beta 0.1 Godot project in `DYM-source.zip`.
+This repository is currently a scaffold; the beta 0.1 Godot source has not yet been added to the default branch.
 
-Every push to `main` or `master` triggers the **Build Android APK** workflow. It extracts the source bundle, imports it with Godot 4.8, exports a signed debug APK, and uploads it as the `DYM-debug-apk` artifact.
+The prepared project package is `DYM-godot-beta0.1-ready.zip`. Extract its contents into the repository root so `project.godot` is at the top level. The package includes the Android export preset and a GitHub Actions workflow for building a debug APK with Godot 4.8.
 
-To open the project locally, extract `DYM-source.zip`; `project.godot` is at the archive root.
+After the source files are committed and pushed to `main`, open **Actions** and download the `DYM-debug-apk` artifact from a successful run.
 
-**Build status:** first automated export pending. This debug APK is for testing, not a Play Store release.
+**Note:** this is a debug build for testing, not a Play Store release.
