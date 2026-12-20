@@ -95,6 +95,14 @@ jobs:
           echo "path=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
           echo "relative=$PROJECT_REL" >> "$GITHUB_OUTPUT"
 
+      - name: Upload extracted DYM source for inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: DYM-project-source
+          path: ${{ steps.project.outputs.path }}/
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Configure Android debug signing
         shell: bash
         run: |
