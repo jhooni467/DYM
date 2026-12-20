@@ -5,13 +5,7 @@ on:
     branches: [main, master]
     paths:
       - '.github/workflows/android.yml'
-      - 'DYM-source.zip'
-      - 'project.godot'
-      - 'scripts/**'
-      - 'scenes/**'
-      - 'assets/**'
-      - 'icon.svg'
-      - 'export_presets.cfg'
+      - 'source_bundle/**'
   workflow_dispatch:
     inputs:
       godot_version:
@@ -21,6 +15,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: dym-android-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   android-apk:
@@ -56,7 +54,7 @@ jobs:
             "ndk;29.0.14206865" \
             "cmake;3.22.1"
 
-      - name: Download Godot 4.8 and export templates
+      - name: Download Godot and export templates
         shell: bash
         env:
           GODOT_VERSION: ${{ inputs.godot_version || '4.8-stable' }}
@@ -75,25 +73,41 @@ jobs:
           cp -a "$RUNNER_TEMP/templates/templates/." "$TEMPLATE_DIR/"
           godot --version
 
-      - name: Extract source and locate project
+      - name: Reassemble and verify DYM source
         id: project
         shell: bash
         run: |
           set -euo pipefail
-          PROJECT_DIR="$GITHUB_WORKSPACE"
-          PROJECT_REL="."
-          if [ -f "$GITHUB_WORKSPACE/DYM-source.zip" ]; then
-            PROJECT_DIR="$GITHUB_WORKSPACE/DYM"
-            PROJECT_REL="DYM"
-            mkdir -p "$PROJECT_DIR"
-            unzip -oq "$GITHUB_WORKSPACE/DYM-source.zip" -d "$PROJECT_DIR"
+          mapfile -t PARTS < <(find source_bundle -maxdepth 1 -type f -name 'part*.b64' | sort)
+          if [ "${#PARTS[@]}" -ne 5 ]; then
+            echo "::error::Expected 5 source bundle parts, found ${#PARTS[@]}."
+            exit 1
           fi
+          cat "${PARTS[@]}" | base64 --decode > "$RUNNER_TEMP/DYM-source.tar.xz"
+          xz -t "$RUNNER_TEMP/DYM-source.tar.xz"
+          mkdir -p "$GITHUB_WORKSPACE/DYM"
+          tar -xJf "$RUNNER_TEMP/DYM-source.tar.xz" -C "$GITHUB_WORKSPACE/DYM"
+          PROJECT_DIR="$GITHUB_WORKSPACE/DYM"
           if [ ! -f "$PROJECT_DIR/project.godot" ]; then
-            echo "::error::No project.godot found. Upload DYM-source.zip to the repository root or commit the extracted project files."
+            echo "::error::The reconstructed archive does not contain project.godot."
             exit 1
           fi
           echo "path=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
-          echo "relative=$PROJECT_REL" >> "$GITHUB_OUTPUT"
+
+      - name: Run static cross-reference check
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 "$GITHUB_WORKSPACE/DYM/tools/xref_check.py"
+
+      - name: Restore Inter font files
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$GITHUB_WORKSPACE/DYM/tools/fetch_fonts.sh"
+          test -s "$GITHUB_WORKSPACE/DYM/assets/fonts/Inter-Regular.otf"
+          test -s "$GITHUB_WORKSPACE/DYM/assets/fonts/Inter-Bold.otf"
+          test -s "$GITHUB_WORKSPACE/DYM/assets/fonts/Inter-ExtraBold.otf"
 
       - name: Upload extracted DYM source for inspection
         uses: actions/upload-artifact@v4
@@ -126,26 +140,19 @@ jobs:
           export/android/debug_keystore_pass = "android"
           SETTINGS
 
-      - name: Import Godot project
+      - name: Import, parse scripts and export Android debug APK
         shell: bash
+        working-directory: DYM
         run: |
           set -euo pipefail
-          godot --headless --editor --path "${{ steps.project.outputs.path }}" --import
-
-      - name: Export debug APK
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "${{ steps.project.outputs.path }}/build"
-          godot --headless --path "${{ steps.project.outputs.path }}" \
-            --export-debug "Android" \
-            "${{ steps.project.outputs.path }}/build/DYM-debug.apk"
-          test -s "${{ steps.project.outputs.path }}/build/DYM-debug.apk"
+          bash tools/validate_headless.sh "$(command -v godot)"
+          test -s build/DYM-debug.apk
+          unzip -tq build/DYM-debug.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: DYM-debug-apk
-          path: ${{ steps.project.outputs.relative }}/build/DYM-debug.apk
+          path: DYM/build/DYM-debug.apk
           if-no-files-found: error
           retention-days: 14
