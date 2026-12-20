@@ -4,13 +4,13 @@ DYM is a mobile music game built with Godot. The repository keeps the Beta 0.1.2
 
 ## Build Android APK
 
-The **Build Android APK** workflow runs on pushes to `main` that change the source bundle or workflow, and it can also be started manually from the Actions tab.
+The **Build Android APK** workflow runs on pushes to `main` that change the source bundle, CI helpers, or workflow. It can also be started manually from the Actions tab.
 
 The workflow:
 1. Reassembles and verifies the compressed source archive.
-2. Runs the project's static cross-reference check.
-3. Restores the pinned Inter 4.0 Regular, Bold and ExtraBold font files.
-4. Imports the project and checks every GDScript file with Godot 4.8.
+2. Applies the focused Godot 4.8 nullability fixes in `ci/apply_dym_ci_fixes.py`.
+3. Runs the static cross-reference check and restores the pinned Inter 4.0 Regular, Bold and ExtraBold fonts.
+4. Imports the project and opens it in Godot's headless editor context so the project autoload singletons are available during script parsing.
 5. Exports and validates an Android debug APK.
 
 ## Download the APK
