@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/android.yml'
       - 'source_bundle/**'
+      - 'ci/**'
   workflow_dispatch:
     inputs:
       godot_version:
@@ -94,6 +95,12 @@ jobs:
           fi
           echo "path=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
 
+      - name: Apply Godot 4.8 source fixes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 "$GITHUB_WORKSPACE/ci/apply_dym_ci_fixes.py" "$GITHUB_WORKSPACE/DYM"
+
       - name: Run static cross-reference check
         shell: bash
         run: |
@@ -108,6 +115,7 @@ jobs:
           test -s "$GITHUB_WORKSPACE/DYM/assets/fonts/Inter-Regular.otf"
           test -s "$GITHUB_WORKSPACE/DYM/assets/fonts/Inter-Bold.otf"
           test -s "$GITHUB_WORKSPACE/DYM/assets/fonts/Inter-ExtraBold.otf"
+          file "$GITHUB_WORKSPACE/DYM/assets/fonts/"*.otf
 
       - name: Upload extracted DYM source for inspection
         uses: actions/upload-artifact@v4
@@ -140,12 +148,12 @@ jobs:
           export/android/debug_keystore_pass = "android"
           SETTINGS
 
-      - name: Import, parse scripts and export Android debug APK
+      - name: Import, parse project and export Android debug APK
         shell: bash
         working-directory: DYM
         run: |
           set -euo pipefail
-          bash tools/validate_headless.sh "$(command -v godot)"
+          bash "$GITHUB_WORKSPACE/ci/validate_headless.sh" "$(command -v godot)"
           test -s build/DYM-debug.apk
           unzip -tq build/DYM-debug.apk
 
