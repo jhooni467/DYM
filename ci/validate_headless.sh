@@ -33,9 +33,20 @@ if ! "$GODOT_BIN" --headless --path . --editor --quit >"$TMP_DIR/editor.log" 2>&
 fi
 tail -n 40 "$TMP_DIR/editor.log"
 
-ERROR_PATTERN='SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script|No loader found for resource|Error loading custom project font'
-if grep -E "$ERROR_PATTERN" "$TMP_DIR/import.log" "$TMP_DIR/editor.log"; then
-  echo "ERROR: Godot reported script or resource errors; APK export skipped." >&2
+# The first --import process can report a transient "No loader found" message
+# for the project custom font before it has completed reimporting the OTF files.
+# That import log confirms all fonts are reimported; the fresh editor process
+# below is the authoritative resource-load check. Script/parse errors are
+# checked in both processes, while font loader errors are checked post-import.
+SCRIPT_ERROR_PATTERN='SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script'
+if grep -E "$SCRIPT_ERROR_PATTERN" "$TMP_DIR/import.log" "$TMP_DIR/editor.log"; then
+  echo "ERROR: Godot reported script errors; APK export skipped." >&2
+  exit 1
+fi
+
+RESOURCE_ERROR_PATTERN='No loader found for resource|Error loading custom project font'
+if grep -E "$RESOURCE_ERROR_PATTERN" "$TMP_DIR/editor.log"; then
+  echo "ERROR: Godot could not load a project font/resource after import; APK export skipped." >&2
   exit 1
 fi
 
