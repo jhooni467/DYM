@@ -1,0 +1,61 @@
+name: Import uploaded DYM source bundle
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.automation/import-source-bundle.trigger'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dym-source-bundle-import
+  cancel-in-progress: false
+
+jobs:
+  extract-and-commit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract and verify uploaded ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP="DYM-0.2.0-github-import-bundle.zip"
+          test -s "$ZIP"
+
+          TEMP_DIR="$RUNNER_TEMP/dym-import"
+          mkdir -p "$TEMP_DIR"
+          unzip -oq "$ZIP" 'source_bundle/part*.b64' -d "$TEMP_DIR"
+
+          mapfile -t PARTS < <(find "$TEMP_DIR/source_bundle" -maxdepth 1 -type f -name 'part*.b64' | sort)
+          if [ "${#PARTS[@]}" -ne 5 ]; then
+            echo "::error::Expected 5 parts in uploaded ZIP; found ${#PARTS[@]}."
+            exit 1
+          fi
+
+          cat "${PARTS[@]}" | base64 --decode > "$RUNNER_TEMP/DYM-source.tar.xz"
+          xz -t "$RUNNER_TEMP/DYM-source.tar.xz"
+          tar -tJf "$RUNNER_TEMP/DYM-source.tar.xz" | grep -qx './project.godot'
+
+          mkdir -p source_bundle
+          cp "${PARTS[@]}" source_bundle/
+          test "$(find source_bundle -maxdepth 1 -type f -name 'part*.b64' | wc -l)" -eq 5
+
+      - name: Commit extracted source bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add source_bundle/part01.b64 source_bundle/part02.b64 source_bundle/part03.b64 source_bundle/part04.b64 source_bundle/part05.b64
+          if git diff --cached --quiet; then
+            echo "The source bundle is already up to date."
+          else
+            git commit -m "Import DYM 0.2.0 source bundle from uploaded ZIP"
+            git push
+          fi
