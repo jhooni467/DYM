@@ -40,7 +40,8 @@ jobs:
 
           cat "${PARTS[@]}" | base64 --decode > "$RUNNER_TEMP/DYM-source.tar.xz"
           xz -t "$RUNNER_TEMP/DYM-source.tar.xz"
-          tar -tJf "$RUNNER_TEMP/DYM-source.tar.xz" | grep -qx './project.godot'
+          tar -tJf "$RUNNER_TEMP/DYM-source.tar.xz" > "$RUNNER_TEMP/DYM-archive-files.txt"
+          grep -Fxq './project.godot' "$RUNNER_TEMP/DYM-archive-files.txt"
 
           mkdir -p source_bundle
           cp "${PARTS[@]}" source_bundle/
