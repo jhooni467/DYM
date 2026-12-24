@@ -34,6 +34,12 @@ replace_once("scripts/Storage/Store.gd",
 replace_once("scripts/Storage/Store.gd",
              "    var l = get_level(id)",
              "    var l: Variant = get_level(id)")
+replace_once("scripts/UI/DUI.gd",
+             "    var l := wrap(lbl(text, 16))",
+             "    var l := DUI.wrap(lbl(text, 16))")
+replace_once("scripts/Core/Settings.gd",
+             '        var v = c.get_value("s", k, get(k))',
+             '        var v: Variant = c.get_value("s", k, get(k))')
 
 changelog = root / "CHANGELOG.md"
 entry = """## Godot 4.8 CI fixes
