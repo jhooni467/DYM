@@ -5,6 +5,7 @@ on:
     paths:
       - 'DYM-0.3.0-scroll-fixed-source.zip'
       - '.github/workflows/import-dym-0.3.0.yml'
+      - '.automation/dym-0.3.0-import.trigger'
 
 permissions:
   contents: write
