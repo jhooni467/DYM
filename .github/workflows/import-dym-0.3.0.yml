@@ -119,6 +119,14 @@ jobs:
           test -s project.godot
           test -s export_presets.cfg
 
+      - name: Upload extracted DYM source for diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: DYM-0.3.0-source-diagnostics
+          path: DYM/
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Configure Android debug signing
         shell: bash
         run: |
