@@ -65,6 +65,12 @@ jobs:
           echo "Imported project files:"
           find DYM -maxdepth 2 -type f | sort | head -n 100
 
+      - name: Apply Godot 4.8 source fixes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 "$GITHUB_WORKSPACE/ci/apply_dym_ci_fixes.py" "$GITHUB_WORKSPACE/DYM"
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
