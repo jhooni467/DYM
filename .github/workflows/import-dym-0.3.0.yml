@@ -181,7 +181,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p DYM/build
-          godot --headless --path DYM --export-debug "Android" DYM/build/DYM-debug.apk
+          # Godot resolves the export target relative to the project root (DYM/),
+          # not the repository root. Use a path relative to the project.
+          godot --headless --path DYM --export-debug "Android" build/DYM-debug.apk
           test -s DYM/build/DYM-debug.apk
           unzip -tq DYM/build/DYM-debug.apk
 
