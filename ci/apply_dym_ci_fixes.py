@@ -34,12 +34,29 @@ replace_once("scripts/Storage/Store.gd",
 replace_once("scripts/Storage/Store.gd",
              "    var l = get_level(id)",
              "    var l: Variant = get_level(id)")
-replace_once("scripts/UI/DUI.gd",
-             "    var l := wrap(lbl(text, 16))",
-             "    var l := DUI.wrap(lbl(text, 16))")
-replace_once("scripts/Core/Settings.gd",
-             '        var v = c.get_value("s", k, get(k))',
-             '        var v: Variant = c.get_value("s", k, get(k))')
+# These two corrections are specific to the 0.3.0 source layout.
+# The legacy 0.2.0 bundle does not contain these exact expressions, so skip
+# them when absent instead of breaking the older build pipeline.
+def replace_if_present(relative: str, old: str, new: str) -> None:
+    path = root / relative
+    if not path.is_file():
+        print(f"Skipping version-specific fix; file not present: {relative}")
+        return
+    source = path.read_text(encoding="utf-8")
+    if old not in source:
+        if new in source:
+            print(f"Already applied: {relative}")
+        else:
+            print(f"Skipping version-specific fix; expression not present: {relative}")
+        return
+    replace_once(relative, old, new)
+
+replace_if_present("scripts/UI/DUI.gd",
+                   "    var l := wrap(lbl(text, 16))",
+                   "    var l := DUI.wrap(lbl(text, 16))")
+replace_if_present("scripts/Core/Settings.gd",
+                   '        var v = c.get_value("s", k, get(k))',
+                   '        var v: Variant = c.get_value("s", k, get(k))')
 
 changelog = root / "CHANGELOG.md"
 entry = """## Godot 4.8 CI fixes
