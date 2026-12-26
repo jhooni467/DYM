@@ -9,37 +9,58 @@ root = Path(sys.argv[1]).resolve()
 settings = root / "scripts/Core/Settings.gd"
 dui = root / "scripts/UI/DUI.gd"
 if not settings.is_file() or not dui.is_file():
-    raise SystemExit("Required DYM scripts are missing")
+    raise SystemExit("Required DYM source files are missing")
 
-text = settings.read_text(encoding="utf-8")
-for old in (
-    'var v = c.get_value("s", k, get(k))',
-    'var v := c.get_value("s", k, get(k))',
+# Explicitly type ConfigFile.get_value(), which returns Variant.
+lines = settings.read_text(encoding="utf-8").splitlines()
+fixed_settings = 0
+for index, line in enumerate(lines):
+    stripped = line.strip()
+    if stripped in (
+        'var v = c.get_value("s", k, get(k))',
+        'var v := c.get_value("s", k, get(k))',
+    ):
+        indent = line[:len(line) - len(line.lstrip())]
+        lines[index] = indent + 'var v: Variant = c.get_value("s", k, get(k))'
+        fixed_settings += 1
+if fixed_settings > 1:
+    raise SystemExit(f"Unexpected number of Settings.gd fixes: {fixed_settings}")
+if fixed_settings == 0 and not any(
+    line.strip() == 'var v: Variant = c.get_value("s", k, get(k))' for line in lines
 ):
-    text = text.replace(old, 'var v: Variant = c.get_value("s", k, get(k))')
-if 'var v: Variant = c.get_value("s", k, get(k))' not in text:
-    raise SystemExit("Could not fix ConfigFile.get_value() type in Settings.gd")
-settings.write_text(text, encoding="utf-8")
+    raise SystemExit("Could not locate ConfigFile.get_value() declaration in Settings.gd")
+settings.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
-text = dui.read_text(encoding="utf-8")
-text = text.replace(
+# Keep the original public DUI.wrap helper and its external callers intact.
+# Inline only its problematic self-call inside DUI.gd, preserving exact indentation.
+lines = dui.read_text(encoding="utf-8").splitlines()
+fixed_wrap = 0
+for index, line in enumerate(lines):
+    stripped = line.strip()
+    if stripped in (
+        "var l := DUI.wrap(lbl(text, 16))",
+        "var l := wrap(lbl(text, 16))",
+    ):
+        indent = line[:len(line) - len(line.lstrip())]
+        lines[index:index + 1] = [
+            indent + "var l: Label = lbl(text, 16)",
+            indent + "l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART",
+            indent + "l.size_flags_horizontal = Control.SIZE_EXPAND_FILL",
+        ]
+        fixed_wrap += 1
+        break
+if fixed_wrap == 0 and not any(
+    line.strip() == "var l: Label = lbl(text, 16)" for line in lines
+):
+    raise SystemExit("Could not locate conflicting Label wrap call in DUI.gd")
+source = "\n".join(lines) + "\n"
+source = source.replace(
     "static func wrap_label(l: Label) -> Label:",
     "static func wrap(l: Label) -> Label:"
 )
-replacements = (
-    ("var l := DUI.wrap(lbl(text, 16))",
-     "var l: Label = lbl(text, 16)\n    l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART\n    l.size_flags_horizontal = Control.SIZE_EXPAND_FILL"),
-    ("var l := wrap(lbl(text, 16))",
-     "var l: Label = lbl(text, 16)\n    l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART\n    l.size_flags_horizontal = Control.SIZE_EXPAND_FILL"),
-)
-wrap_count = 0
-for old, new in replacements:
-    wrap_count += text.count(old)
-    text = text.replace(old, new)
-if wrap_count == 0 and "var l: Label = lbl(text, 16)" not in text:
-    raise SystemExit("Could not locate the conflicting wrap(lbl(text, 16)) call in DUI.gd")
-dui.write_text(text, encoding="utf-8")
+dui.write_text(source, encoding="utf-8")
 
+# Restore any call sites changed by the earlier CI-only experiment.
 restored = 0
 for path in root.rglob("*.gd"):
     text = path.read_text(encoding="utf-8")
@@ -48,7 +69,9 @@ for path in root.rglob("*.gd"):
     if updated != text:
         path.write_text(updated, encoding="utf-8")
 
-print("DYM 0.4.0 compatibility fixes applied:",
-      "Settings.gd Variant type set;",
-      wrap_count, "internal Label-wrap call(s) inlined;",
-      restored, "external helper call(s) restored.")
+print(
+    "DYM 0.4.0 compatibility fixes applied:",
+    fixed_settings, "Settings.gd type fix(es);",
+    fixed_wrap, "DUI.gd internal call fix(es);",
+    restored, "helper call(s) restored."
+)
