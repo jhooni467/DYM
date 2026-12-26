@@ -1,0 +1,237 @@
+name: Import and build DYM 0.4.0 (Beta 4)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'DYM-0.4.0-source-fixed.zip'
+      - '.github/workflows/import-dym-0.4.0.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dym-040-import-build
+  cancel-in-progress: false
+
+jobs:
+  import-build:
+    runs-on: ubuntu-24.04
+    env:
+      GODOT_VERSION: 4.8-stable
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Safely extract and verify DYM 0.4.0 source
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP="DYM-0.4.0-source-fixed.zip"
+          test -s "$ZIP"
+          DEST="$RUNNER_TEMP/dym-040-unpack"
+          mkdir -p "$DEST"
+          python3 - "$ZIP" "$DEST" "$GITHUB_OUTPUT" <<'PY'
+          import sys, zipfile
+          from pathlib import PurePosixPath, Path
+          archive, destination, output = sys.argv[1:4]
+          with zipfile.ZipFile(archive) as z:
+              project_files = []
+              for info in z.infolist():
+                  path = PurePosixPath(info.filename)
+                  if path.is_absolute() or ".." in path.parts or not path.parts:
+                      raise SystemExit(f"Unsafe ZIP path: {info.filename}")
+                  mode = (info.external_attr >> 16) & 0o170000
+                  if mode == 0o120000:
+                      raise SystemExit(f"Refusing symbolic link: {info.filename}")
+                  if not info.is_dir() and path.name == "project.godot":
+                      project_files.append(path)
+              if len(project_files) != 1:
+                  raise SystemExit(f"Expected exactly one project.godot; found {len(project_files)}")
+              z.extractall(destination)
+              project_dir = Path(destination).joinpath(*project_files[0].parent.parts)
+              if not (project_dir / "project.godot").is_file():
+                  raise SystemExit("Extracted project.godot is missing")
+              with open(output, "a", encoding="utf-8") as f:
+                  f.write(f"project_dir={project_dir}\n")
+              print(f"Project root: {project_dir}")
+          PY
+          mkdir -p "$RUNNER_TEMP/DYM"
+          cp -a "\${{ steps.source.outputs.project_dir }}/." "$RUNNER_TEMP/DYM/"
+          test -s "$RUNNER_TEMP/DYM/project.godot"
+
+      - name: Verify Android package and beta version
+        working-directory: \${{ runner.temp }}/DYM
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path("export_presets.cfg")
+          if not path.is_file():
+              raise SystemExit("Missing export_presets.cfg")
+          text = path.read_text(encoding="utf-8")
+          checks = {
+              "version/name": r'(?m)^version/name\s*=\s*"0\.4\.0"\s*$',
+              "version/code": r'(?m)^version/code\s*=\s*6\s*$',
+              "package/unique_name": r'(?m)^package/unique_name\s*=\s*"com\.dymgame\.dym"\s*$',
+          }
+          for label, pattern in checks.items():
+              if not re.search(pattern, text):
+                  raise SystemExit(f"Beta 4 validation failed: {label}")
+          print("Verified package com.dymgame.dym, version 0.4.0 (versionCode 6).")
+          PY
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | sort -V | tail -n 1)"
+          fi
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" --install \
+            "platform-tools" \
+            "build-tools;36.1.0" \
+            "platforms;android-36" \
+            "cmdline-tools;latest" \
+            "ndk;29.0.14206865" \
+            "cmake;3.22.1"
+
+      - name: Download Godot and Android export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://github.com/godotengine/godot-builds/releases/download/$GODOT_VERSION"
+          mkdir -p "$RUNNER_TEMP/godot" "$RUNNER_TEMP/templates"
+          wget -q "$BASE/Godot_v\${GODOT_VERSION}_linux.x86_64.zip" -O "$RUNNER_TEMP/godot.zip"
+          wget -q "$BASE/Godot_v\${GODOT_VERSION}_export_templates.tpz" -O "$RUNNER_TEMP/templates.tpz"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          sudo install -m 0755 "$RUNNER_TEMP/godot/Godot_v\${GODOT_VERSION}_linux.x86_64" /usr/local/bin/godot
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/\${GODOT_VERSION//-/.}"
+          mkdir -p "$TEMPLATE_DIR"
+          unzip -q "$RUNNER_TEMP/templates.tpz" -d "$RUNNER_TEMP/templates"
+          cp -a "$RUNNER_TEMP/templates/templates/." "$TEMPLATE_DIR/"
+          godot --version
+
+      - name: Check optional project tools and fonts
+        working-directory: \${{ runner.temp }}/DYM
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f tools/xref_check.py ]; then python3 tools/xref_check.py; fi
+          if [ -f tools/fetch_fonts.sh ]; then bash tools/fetch_fonts.sh; fi
+          test -s project.godot
+          test -s export_presets.cfg
+
+      - name: Configure Android debug signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          keytool -genkeypair -v \
+            -keystore "$HOME/debug.keystore" \
+            -storetype JKS \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<SETTINGS
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$HOME/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          SETTINGS
+
+      - name: Import and validate Godot project
+        working-directory: \${{ runner.temp }}/DYM
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/dym-logs"
+          if ! godot --headless --path . --import >"$RUNNER_TEMP/dym-logs/import.log" 2>&1; then
+            cat "$RUNNER_TEMP/dym-logs/import.log"
+            exit 1
+          fi
+          if ! godot --headless --path . --editor --quit >"$RUNNER_TEMP/dym-logs/editor.log" 2>&1; then
+            cat "$RUNNER_TEMP/dym-logs/editor.log"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/dym-logs/import.log" "$RUNNER_TEMP/dym-logs/editor.log" > "$RUNNER_TEMP/dym-logs/all.log"
+          if grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script' "$RUNNER_TEMP/dym-logs/all.log"; then
+            echo "::error::Godot reported script errors."
+            exit 1
+          fi
+          tail -n 50 "$RUNNER_TEMP/dym-logs/editor.log"
+
+      - name: Export and verify Android APK
+        working-directory: \${{ runner.temp }}/DYM
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          godot --headless --path . --export-debug "Android" build/DYM-0.4.0-beta4-debug.apk
+          APK="build/DYM-0.4.0-beta4-debug.apk"
+          test -s "$APK"
+          unzip -tq "$APK"
+          AAPT="$ANDROID_HOME/build-tools/36.1.0/aapt"
+          test -x "$AAPT"
+          BADGING="$("$AAPT" dump badging "$APK")"
+          printf '%s\n' "$BADGING" | grep -F "package: name='com.dymgame.dym' versionCode='6' versionName='0.4.0'"
+          echo "APK verified as DYM 0.4.0 Beta 4."
+
+      - name: Upload DYM 0.4.0 Beta 4 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DYM-0.4.0-beta4-debug-apk
+          path: \${{ runner.temp }}/DYM/build/DYM-0.4.0-beta4-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload extracted source for diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: DYM-0.4.0-beta4-source
+          path: \${{ runner.temp }}/DYM/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Commit imported DYM 0.4.0 source to main
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf "$RUNNER_TEMP/DYM/.godot" "$RUNNER_TEMP/DYM/build"
+          git fetch origin main
+          git switch -C main origin/main
+          rm -rf DYM
+          mkdir -p DYM
+          cp -a "$RUNNER_TEMP/DYM/." DYM/
+          touch DYM/.gitignore
+          grep -Fxq '.godot/' DYM/.gitignore || echo '.godot/' >> DYM/.gitignore
+          grep -Fxq 'build/' DYM/.gitignore || echo 'build/' >> DYM/.gitignore
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A DYM/
+          if git diff --cached --quiet; then
+            echo "DYM 0.4.0 source is already integrated."
+          else
+            git commit -m "Import DYM 0.4.0 Beta 4 source"
+            git push origin HEAD:main
+          fi
