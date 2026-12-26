@@ -84,8 +84,7 @@ func start(lv: Dictionary, from: float, rec: bool, cb: Callable) -> void:
     from_t = from
     spb = 60.0 / float(lv["bpm"])
     ft = 2.4 - 0.2 * float(Settings.speed)
-    var sname: String = str(lv.get("skin", ""))
-    sk = DUI.SKINS[sname] if DUI.SKINS.has(sname) else DUI.SKINS[Settings.skin]
+    sk = LevelColors.palette(LevelColors.hex_of(lv, Settings.skin))
     tap_style = NoteArt.tap_style(Settings.tap_style)
     long_style = NoteArt.long_style(Settings.long_style)
     j.build(lv["notes"], float(lv["offset"]) / 1000.0, spb, from)
@@ -102,7 +101,7 @@ func start(lv: Dictionary, from: float, rec: bool, cb: Callable) -> void:
         layer.queue_free()
         layer = null
     flow.start(end_t)
-    j.fail_enabled = rec and Settings.can_fail     # playtest in the editor can never be lost
+    j.fail_enabled = Settings.can_fail        # also in the editor playtest: 3 mistakes end the run
     outro = ""
     results_shown = false
     pause_btn.visible = true
@@ -159,10 +158,14 @@ func _down(idx: int, pos: Vector2) -> void:
     judge_time = 0.5
     Music.blip(880.0 if perfect else 660.0)
     if Settings.anim:
-        bursts.append({"lane": lane, "ms": Time.get_ticks_msec()})
+        bursts.append({"lane": lane, "ms": Time.get_ticks_msec(), "c": _feedback(r["hold"])})
     if Settings.particles:
         for i in 10:
-            parts.append({"x": (lane + 0.5) * size.x / 4.0, "y": size.y * 0.78, "vx": randf_range(-160, 160), "vy": randf_range(-300, -40), "life": 0.5})
+            parts.append({"c": _feedback(r["hold"]), "x": (lane + 0.5) * size.x / 4.0, "y": size.y * 0.78, "vx": randf_range(-160, 160), "vy": randf_range(-300, -40), "life": 0.5})
+
+## Hit / hold feedback colour from the level's own palette.
+func _feedback(hold: bool) -> Color:
+    return cur["fx_long"] if hold else cur["fx"]
 
 ## Releases are processed even while paused / finished so no pointer state can leak.
 func _up(idx: int, cancelled: bool) -> void:
@@ -290,12 +293,13 @@ func _draw() -> void:
             bursts.remove_at(bi)
             continue
         var ring := Rect2(bursts[bi]["lane"] * lw + 6, hy - th * 0.45, lw - 12, th * 0.6).grow(k * 18.0)
-        var box := DUI.sb(Color(fx.r, fx.g, fx.b, 0.28 * (1.0 - k)), 20, 0.0)
+        var bc: Color = bursts[bi]["c"]
+        var box := DUI.sb(Color(bc.r, bc.g, bc.b, 0.28 * (1.0 - k)), 20, 0.0)
         box.set_border_width_all(4)
-        box.border_color = Color(fx.r, fx.g, fx.b, 0.9 * (1.0 - k))
+        box.border_color = Color(bc.r, bc.g, bc.b, 0.9 * (1.0 - k))
         draw_style_box(box, ring)
     for p in parts:
-        draw_rect(Rect2(p["x"], p["y"], 6, 6), Color(fx.r, fx.g, fx.b, clampf(p["life"] * 2.0, 0.0, 1.0)))
+        draw_rect(Rect2(p["x"], p["y"], 6, 6), Color(p["c"].r, p["c"].g, p["c"].b, clampf(p["life"] * 2.0, 0.0, 1.0)))
     draw_set_transform(Vector2.ZERO)
 
 func _has_media() -> bool:
@@ -326,22 +330,42 @@ func _draw_hud() -> void:
         hud.draw_string_outline(f, Vector2(0, hy + 56), judge_text, HORIZONTAL_ALIGNMENT_CENTER, w, 28, 8, Color(cur["bg"].r, cur["bg"].g, cur["bg"].b, clampf(judge_time * 3.0, 0.0, 1.0)))
         hud.draw_string(f, Vector2(0, hy + 56), judge_text, HORIZONTAL_ALIGNMENT_CENTER, w, 28, Color(cur["note"].r, cur["note"].g, cur["note"].b, clampf(judge_time * 3.0, 0.0, 1.0)))
     if j.fail_enabled:
-        var hp: float = j.health / Judge.HEALTH_MAX
-        hud.draw_rect(Rect2(20, top + 46, 140, 10), cur["lane"])
-        hud.draw_rect(Rect2(20, top + 46, 140.0 * hp, 10), Color("c0392b") if hp < 0.3 else cur["long"])
+        _draw_lives(Vector2(16, top + 46))
     if outro == LevelFlow.DEFEAT:
         hud.draw_rect(Rect2(0, 0, w, h), Color(0.16, 0.02, 0.02, op * 0.74))
         if not results_shown:
             hud.draw_string(f, Vector2(0, h * 0.42), I18n.t("game.banner_lose"), HORIZONTAL_ALIGNMENT_CENTER, w, 38, Color(1.0, 0.86, 0.82, minf(op * 2.0, 1.0)))
     elif outro == LevelFlow.VICTORY and not results_shown:
         var grow := 1.0 - pow(1.0 - minf(op * 2.2, 1.0), 3.0)
-        hud.draw_rect(Rect2(0, h * 0.42 - 48.0 * grow, w, 68.0 * grow), Color(DUI.INK.r, DUI.INK.g, DUI.INK.b, 0.88))
-        hud.draw_string(f, Vector2(0, h * 0.42), I18n.t("game.banner_win"), HORIZONTAL_ALIGNMENT_CENTER, w, int(20.0 + 18.0 * grow), DUI.LIME)
+        hud.draw_rect(Rect2(0, h * 0.42 - 48.0 * grow, w, 68.0 * grow), Color(cur["bg"].r, cur["bg"].g, cur["bg"].b, 0.92))
+        hud.draw_string(f, Vector2(0, h * 0.42), I18n.t("game.banner_win"), HORIZONTAL_ALIGNMENT_CENTER, w, int(20.0 + 18.0 * grow), cur["note"])
     if cd_end_ms > 0:
         var left := maxi(cd_end_ms - Time.get_ticks_msec(), 0)
         var num := int(ceilf(float(left) / 500.0))
         hud.draw_rect(Rect2(0, 0, w, h), Color(cur["bg"].r, cur["bg"].g, cur["bg"].b, 0.45))
         hud.draw_string(f, Vector2(0, h * 0.42), str(num), HORIZONTAL_ALIGNMENT_CENTER, w, 120, cur["note"])
+
+## Remaining lives: three hearts in a small rounded badge (neutral colours, so it sits well on any
+## level palette). A lost heart stays as a dim outline; the badge blinks briefly when one is lost.
+func _draw_lives(at: Vector2) -> void:
+    var badge := DUI.sb(Color(0, 0, 0, 0.5), 18, 0.0)
+    if j.lives < Judge.MAX_LIVES and judge_time > 0.25 and judge_text == I18n.t("game.miss"):
+        badge.set_border_width_all(3)
+        badge.border_color = Color.WHITE
+    hud.draw_style_box(badge, Rect2(at.x, at.y, 112, 36))
+    for i in Judge.MAX_LIVES:
+        var c := at + Vector2(24 + i * 32, 18)
+        var pts := PackedVector2Array()
+        for q in range(25):
+            var a := TAU * float(q) / 24.0
+            var x := 16.0 * pow(sin(a), 3.0)
+            var y := -(13.0 * cos(a) - 5.0 * cos(2.0 * a) - 2.0 * cos(3.0 * a) - cos(4.0 * a))
+            pts.append(c + Vector2(x, y) * 0.68)
+        if i < j.lives:
+            pts.remove_at(pts.size() - 1)
+            hud.draw_colored_polygon(pts, Color.WHITE)
+        else:
+            hud.draw_polyline(pts, Color(1, 1, 1, 0.45), 2.5, true)
 
 # ---- results / pause --------------------------------------------------------------------------
 ## Victory: banner, confetti and applause while the music fades. Defeat: the song's pitch and volume
@@ -362,6 +386,7 @@ func _begin_outro(kind: String) -> void:
             Music.play_sfx(VICTORY_SFX)
         if Settings.anim:
             fx_node = ResultFx.new()
+            fx_node.colors = [cur["note"], cur["long"], cur["fx"], cur["line"], Color.WHITE]
             add_child(fx_node)
     else:
         outro_end_ms = outro_ms + (1900 if Settings.anim else 1200)

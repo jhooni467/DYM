@@ -68,7 +68,7 @@ SKINS = {
 }
 
 def icon_sheet(path):
-    names = ["plus", "list", "globe", "gear", "heart", "pencil", "dots", "play", "pause", "back", "x", "pan", "tap", "hold", "select", "undo", "redo", "trash", "copy", "all", "zoom_in", "zoom_out", "metro", "clock", "save", "help", "check", "info", "grid", "minus", "bg", "video", "sparkle", "palette", "text", "picture"]
+    names = ["plus", "list", "globe", "gear", "heart", "pencil", "dots", "play", "pause", "back", "x", "pan", "tap", "hold", "select", "undo", "redo", "trash", "copy", "all", "zoom_in", "zoom_out", "metro", "clock", "save", "help", "check", "info", "grid", "minus", "bg", "video", "sparkle", "palette", "text", "picture", "gif", "split", "up", "down"]
     cols, cell, S = 6, 150, 72
     rows = (len(names) + cols - 1) // cols
     sheet = Image.new("RGBA", (cols * cell, rows * cell), (240, 245, 230, 255))

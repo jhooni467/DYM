@@ -16,19 +16,21 @@ for f in glob.glob(f"{ROOT}/scripts/**/*.gd", recursive=True):
     s = open(f).read()
     for m in re.finditer(r'I18n\.t\("([^"]+)"\s*(\+)?', s):
         (dyn if m.group(2) else used).add(m.group(1))
-    for m in re.finditer(r'"((?:guide|tip|visual|editor)\.[a-z0-9_]+)"', s): used.add(m.group(1))
-    for m in re.finditer(r'"(preset\.|fit\.|fx\.|target\.|align\.|anim\.)"', s): dyn.add(m.group(1))
+    for m in re.finditer(r'"((?:guide|tip|visual|editor|act|panel)\.[a-z0-9_]+)"', s): (dyn if m.group(1).endswith("_") else used).add(m.group(1))
+    for m in re.finditer(r'"(preset\.|fit\.|fx\.|target\.|align\.|anim\.|font\.)"', s): dyn.add(m.group(1))
     if 'I18n.t("picker." + _media)' in s: dyn.add("picker.")
 # dynamic key families
 fam = {"wizard.stage_": ["copy", "analyze", "decode", "verify"], "levels.empty_": ["recent", "created", "favs", "recent_t", "created_t", "favs_t"],
-       "diff.": ["1", "2", "3", "4", "5"], "skin.palette_": ["classic", "midnight", "mono"],
+       "diff.": ["1", "2", "3", "4", "5"], "skin.palette_": ["neutral", "classic", "midnight", "mono", "sunset", "ocean"],
        "skin.tap_": ["block", "pill", "outline", "bevel", "chevron"], "skin.long_": ["solid", "capsule", "rail", "segments", "ribbon", "stripes"],
        "tip.": ["pan", "note", "long", "select"], "err.": [],
        "route.": ["speaker", "wired", "usb", "bluetooth", "other", "unknown"],
        "mic.": ["listening", "analyzing", "weak", "permission", "no_mic"],
-       "ev.": ["bg", "video", "effect", "color", "text", "image"], "preset.": ["dusk", "neon", "grid", "aurora", "stripes", "stars"],
-       "fx.": ["particles", "glow", "pulse", "flash", "wipe"], "fit.": ["cover", "contain"], "target.": ["bg", "note", "long", "lane", "line"],
-       "align.": ["left", "center", "right"], "anim.": ["none", "fade", "slide", "pop"], "picker.": ["image", "video"]}
+       "ev.": ["bg", "video", "effect", "color", "text", "image", "gif"], "preset.": ["solid", "dusk", "neon", "grid", "aurora", "stripes", "stars"],
+       "fx.": ["particles", "glow", "pulse", "flash", "wipe"], "fit.": ["cover", "contain"], "target.": ["bg", "note", "long", "lane", "line", "hit"],
+       "align.": ["left", "center", "right"], "anim.": ["none", "fade", "slide", "pop"], "picker.": ["image", "video", "gif", "media"], "font.": ["xbold", "bold", "regular", "serif", "mono"],
+       "panel.": ["bg", "video", "effect", "color", "text", "image", "gif"], "media.stage_": ["copy", "frames"],
+       "visual.change_": ["image", "video", "gif"]}
 for p in dyn:
     for suf in fam.get(p, []): used.add(p + suf)
 ph = lambda s: sorted(re.findall(r"%[-+0-9.]*[sdf]", s.replace("%%", "")))

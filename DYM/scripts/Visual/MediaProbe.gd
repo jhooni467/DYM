@@ -28,3 +28,23 @@ static func video_kind(h: PackedByteArray) -> String:
                 return "ogv"
         return "ogg_audio"
     return "unknown"
+
+static func is_gif(h: PackedByteArray) -> bool:
+    return h.size() >= 6 and h[0] == 0x47 and h[1] == 0x49 and h[2] == 0x46 and h[3] == 0x38
+
+## Which frame of a frame sequence (MP4 / GIF) to show at media time t. times[i] = start of frame i.
+## Looping wraps around; otherwise the last frame is held.
+static func frame_index(times: Array, length: float, t: float, loop: bool) -> int:
+    var n: int = times.size()
+    if n == 0 or length <= 0.0:
+        return -1
+    var at: float = fposmod(t, length) if loop else clampf(t, 0.0, length)
+    var lo := 0
+    var hi: int = n - 1
+    while lo < hi:
+        var mid: int = (lo + hi + 1) >> 1
+        if float(times[mid]) <= at + 0.00001:
+            lo = mid
+        else:
+            hi = mid - 1
+    return lo

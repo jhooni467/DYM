@@ -630,6 +630,11 @@ static func _mp4_walk(b: PackedByteArray, start: int, stop: int, path: Array, st
                 st["cur_ts"] = _be32(b, bs + 12)
                 st["cur_dur"] = _be32(b, bs + 16)
         elif typ == STSD:
+            if st.get("cur_handler", "") == "vide" and not st.has("v_cc") and int(_be32(b, bs + 4)) >= 1 and bs + 44 <= be:
+                st["v_cc"] = _ascii(b, bs + 12, 4)
+                st["v_w"] = _be16(b, bs + 40)
+                st["v_h"] = _be16(b, bs + 42)
+                st["v_dur"] = float(st.get("cur_dur", 0)) / float(maxi(int(st.get("cur_ts", 1)), 1))
             if not st.has("fourcc") and int(_be32(b, bs + 4)) >= 1 and bs + 16 <= be:
                 var es: int = bs + 8
                 var esz: int = _be32(b, es)
@@ -735,6 +740,48 @@ static func _mp4_esds(b: PackedByteArray, start: int, stop: int, st: Dictionary)
             return
         else:
             p += ln
+
+## Video track of an MP4 / MOV: {"ok", "codec", "duration", "w", "h"}. Used to reject broken files
+## before they reach Android's decoder.
+static func video_info(path: String) -> Dictionary:
+    var bad := {"ok": false, "codec": "", "duration": 0.0, "w": 0, "h": 0}
+    var f := FileAccess.open(path, FileAccess.READ)
+    if f == null:
+        return bad
+    var size: int = f.get_length()
+    var pos := 0
+    var moov := PackedByteArray()
+    var has_data := false
+    var guard := 0
+    while pos + 8 <= size and guard < 4096:
+        guard += 1
+        f.seek(pos)
+        var h := f.get_buffer(16)
+        if h.size() < 8:
+            break
+        var sz: int = _be32(h, 0)
+        var typ := _ascii(h, 4, 4)
+        if sz == 1 and h.size() >= 16:
+            sz = (_be32(h, 8) << 32) | _be32(h, 12)
+        elif sz == 0:
+            sz = size - pos
+        if sz < 8 or pos + sz > size:
+            f.close()
+            return bad          # truncated file
+        if typ == "moov" and sz <= MAX_MOOV:
+            f.seek(pos)
+            moov = f.get_buffer(sz)
+        elif typ == "mdat":
+            has_data = true
+        pos += sz
+    f.close()
+    if moov.is_empty() or not has_data:
+        return bad
+    var st := {}
+    _mp4_walk(moov, 0, moov.size(), [], st)
+    if not st.has("v_cc") or int(st["v_w"]) <= 0 or float(st["v_dur"]) <= 0.0:
+        return bad
+    return {"ok": true, "codec": st["v_cc"], "duration": st["v_dur"], "w": st["v_w"], "h": st["v_h"]}
 
 static func _probe_mp4(f: FileAccess, size: int) -> Dictionary:
     var r := _res()

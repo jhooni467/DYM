@@ -4,7 +4,7 @@ extends Node
 signal changed(key: String)
 
 const PATH := "user://settings.cfg"
-const KEYS := ["ui_theme", "skin", "anim", "speed", "particles", "beat_pulse", "hit_sound", "music_vol", "hit_vol", "latency_ms", "lang", "tap_style", "long_style", "guide_seen", "can_fail", "result_sound", "latency_auto", "latency_device", "latency_profiles", "level_fx"]
+const KEYS := ["ui_theme", "skin", "anim", "speed", "particles", "beat_pulse", "hit_sound", "music_vol", "hit_vol", "latency_ms", "lang", "tap_style", "long_style", "guide_seen", "can_fail", "result_sound", "latency_auto", "latency_device", "latency_profiles", "level_fx", "saved_colors", "recent_colors"]
 ## Changing one of these rebuilds the app chrome (nav bar, gear, brand) and the open page.
 const VISUAL := ["ui_theme", "skin", "anim", "lang"]
 const LANGS := ["es", "en"]
@@ -34,6 +34,8 @@ var latency_device: String = ""
 var latency_profiles: Dictionary = {}
 ## Level backgrounds, video, effects, text and images (off for weak phones or light sensitivity).
 var level_fx: bool = true
+var saved_colors: Array = []      # hex strings, colour picker
+var recent_colors: Array = []
 
 func _ready() -> void:
     var c := ConfigFile.new()

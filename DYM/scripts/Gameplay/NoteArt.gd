@@ -87,9 +87,10 @@ static func _rim(face: Color) -> Color:
     return Color(0, 0, 0, 0.38 * face.a)
 
 static func _tint(c: Color, state: int) -> Color:
-    if state == MISSED:
-        var m: Color = c.lerp(Color(0.8, 0.18, 0.16), 0.6)
-        return Color(m.r, m.g, m.b, 0.42)
+    if state == MISSED:       # the note's own colour, drained and faded (no foreign accent)
+        var l: float = c.get_luminance()
+        var m: Color = c.lerp(Color(l, l, l), 0.55)
+        return Color(m.r, m.g, m.b, 0.34)
     if state == INACTIVE:
         var lum: float = c.get_luminance()
         var g: Color = c.lerp(Color(lum, lum, lum), 0.75)
@@ -139,7 +140,7 @@ static func draw_tap(ci: CanvasItem, r: Rect2, style: String, pal: Dictionary, s
     var face: Color = _tint(pal["note"], state)
     var glow := 0.0
     if state == ACTIVE:
-        face = face.lerp(pal["fx"], 0.45)
+        face = face.lerp(pal["fx"], 0.45).lightened(0.18)
         glow = 10.0
     var fx: Color = pal["fx"]
     _cap(ci, r, style, face, Color(fx.r, fx.g, fx.b, 0.55), glow)
@@ -148,15 +149,15 @@ static func draw_tap(ci: CanvasItem, r: Rect2, style: String, pal: Dictionary, s
 ## beat_px = pixels per beat (segment marks), phase = seconds (held animation).
 static func draw_long(ci: CanvasItem, r: Rect2, head_h: float, style: String, pal: Dictionary, state: int, phase: float, beat_px: float, head_style: String = "block") -> void:
     var st := long_style(style)
-    var fx: Color = pal["fx"]
+    var fx: Color = pal.get("fx_long", pal["fx"])
     var base: Color = pal["long"]
     var face: Color = base
     var head_face: Color = base.lightened(0.14)
     var glow := 0.0
     var glow_col := Color(fx.r, fx.g, fx.b, 0.5)
     if state == ACTIVE:
-        face = base.lerp(fx, 0.5)
-        head_face = base.lerp(fx, 0.75).lightened(0.1)
+        face = base.lerp(fx, 0.5).lightened(0.2)
+        head_face = base.lerp(fx, 0.75).lightened(0.3)
         glow = 8.0 + 4.0 * sin(phase * 9.0)
     face = _tint(face, state)
     head_face = _tint(head_face, state)

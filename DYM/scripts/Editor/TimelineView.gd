@@ -356,11 +356,6 @@ func _rr(r: Rect2, c: Color) -> void:
     _box.set_corner_radius_all(10)
     draw_style_box(_box, r)
 
-func _palette(dark: bool) -> Dictionary:
-    if dark:
-        return {"bg": Color("11160f"), "lane": Color("2a3326"), "note": Color("b4d84a"), "long": Color("7fb02a"), "line": DUI.LIME_D, "fx": DUI.LIME}
-    return {"bg": Color("f6fdea"), "lane": Color("cfe597"), "note": Color("151815"), "long": Color("2b3a12"), "line": DUI.LIME_D, "fx": DUI.LIME}
-
 func _draw() -> void:
     if level.is_empty():
         return
@@ -369,15 +364,15 @@ func _draw() -> void:
     var lw := w / 4.0
     var hy := hit_y()
     var cb := beat_of(Music.time())
-    var dark := DUI.dark()
-    var pal := _palette(dark)
+    var pal := LevelColors.palette(LevelColors.hex_of(level, Settings.skin))     # the level's own colours
+    var light_bg: bool = pal["bg"].get_luminance() > 0.5
     var ts := NoteArt.tap_style(Settings.tap_style)
     var ls := NoteArt.long_style(Settings.long_style)
     draw_rect(Rect2(0, 0, w, h), pal["bg"])
     for i in 4:
         if i % 2 == 0:
-            draw_rect(Rect2(i * lw, 0, lw, h), Color(1, 1, 1, 0.04) if dark else Color(0.4, 0.5, 0.1, 0.07))
-    var lc := Color(1, 1, 1) if dark else Color(0.23, 0.31, 0.08)
+            draw_rect(Rect2(i * lw, 0, lw, h), Color(0, 0, 0, 0.05) if light_bg else Color(1, 1, 1, 0.04))
+    var lc := Color(0.1, 0.1, 0.12) if light_bg else Color(1, 1, 1)
     var step := 1.0 / float(snap)
     if step * zoom < 7.0:
         step = 1.0

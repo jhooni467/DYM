@@ -21,10 +21,8 @@ const GRACE_UP := 0.10
 const GRACE_CANCEL := 0.25
 const RESUME_GRACE := 0.6
 const FOREVER := 1.0e9
-## Energy bar: a run is lost when it empties. Draining is scaled so that short levels can be lost too.
-const HEALTH_MAX := 100.0
-const GAIN_PERFECT := 2.0
-const GAIN_GOOD := 1.0
+## A run allows this many mistakes (missed note or broken hold); the last one ends it.
+const MAX_LIVES := 3
 
 const PENDING := 0
 const HIT := 1
@@ -44,8 +42,7 @@ var n_perf := 0
 var n_good := 0
 var n_miss := 0
 var total := 0
-var health := 100.0
-var drain := 8.0
+var lives := MAX_LIVES
 var fail_enabled := true
 
 static func _before(a, b) -> bool:
@@ -73,11 +70,10 @@ func build(raw: Array, offset_s: float, spb: float, from: float) -> void:
     for j in range(notes.size()):
         notes[j]["i"] = j
     total = notes.size()
-    health = HEALTH_MAX
-    drain = clampf(100.0 / maxf(ceilf(float(total) * 0.5), 1.0), 8.0, 34.0)
+    lives = MAX_LIVES
 
 func failed() -> bool:
-    return fail_enabled and health <= 0.0
+    return fail_enabled and lives <= 0
 
 ## True while any note is still waiting for a verdict.
 func unresolved() -> bool:
@@ -116,7 +112,7 @@ func _miss(n: Dictionary) -> void:
     n["s"] = MISSED
     n_miss += 1
     combo = 0
-    health = maxf(health - drain, 0.0)
+    lives = maxi(lives - 1, 0)
     _drop(lifted, n)
 
 func _complete(n: Dictionary) -> void:
@@ -156,7 +152,6 @@ func press(idx: int, lane: int, t: float) -> Dictionary:
         n_good += 1
     combo += 1
     max_combo = maxi(max_combo, combo)
-    health = minf(health + (GAIN_PERFECT if perfect else GAIN_GOOD), HEALTH_MAX)
     var mult: float = 1.0 + minf(floorf(float(combo) / 10.0), 10.0) * 0.1
     score += int((300.0 if perfect else 150.0) * mult)
     if best["l"]:

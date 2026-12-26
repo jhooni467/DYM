@@ -1,19 +1,15 @@
 class_name SwipeScroll
 extends ScrollContainer
-## Shared vertical touch-scroll container for DYM.
-##
-## ScrollContainer only receives a swipe when the event can bubble through the controls under the
-## finger. Cards, buttons, labels wrapped in panels, and other Controls default to STOP, which creates
-## dead zones. We change STOP descendants to PASS and keep watching for controls added later.
-## Nested ScrollContainers manage their own descendants so a child panel keeps independent scrolling.
+## Vertical touch scrolling that works wherever the finger lands.
+## Root cause of the old dead zones: cards (PanelContainer), buttons and plain Controls default to
+## mouse_filter = STOP, so a swipe that started on them never reached the ScrollContainer. Every
+## descendant (also ones added later) is switched to PASS. A real drag past the dead zone makes Godot
+## cancel the pressed button (NOTIFICATION_SCROLL_BEGIN), so scrolling never triggers it.
+## Sliders are TouchSlider (claims only horizontal drags). Nested scroll containers keep their own content.
 
 func _init() -> void:
     horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-    vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-    scroll_deadzone = 9
-    follow_focus = true
-    mouse_filter = Control.MOUSE_FILTER_STOP
-    clip_contents = true
+    scroll_deadzone = 14
 
 func _ready() -> void:
     _watch(self)
@@ -25,17 +21,13 @@ func _watch(n: Node) -> void:
         _adopt(c)
 
 func _adopt_later(c: Node) -> void:
-    # Children can be created in _ready() immediately after their parent enters the tree. Defer
-    # adoption so their own children are present too; _adopt() also watches future additions.
     _adopt.call_deferred(c)
 
 func _adopt(n: Node) -> void:
-    if n == null or not is_instance_valid(n) or n == self:
+    if n == null or not is_instance_valid(n):
         return
-    if n is Control:
-        if n is ScrollContainer:
-            # Do not flatten nested scroll areas. Their own SwipeScroll instance handles them.
-            return
-        if n.mouse_filter == Control.MOUSE_FILTER_STOP:
-            n.mouse_filter = Control.MOUSE_FILTER_PASS
+    if n is Control and n.mouse_filter == Control.MOUSE_FILTER_STOP:
+        n.mouse_filter = Control.MOUSE_FILTER_PASS
+    if n is ScrollContainer:
+        return
     _watch(n)

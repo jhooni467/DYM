@@ -4,15 +4,9 @@ extends Control
 var app
 
 func _ready() -> void:
-    # Keep the placeholder centered on normal phones, but let it scroll on short screens or when
-    # localization / accessibility text makes the content taller than the available viewport.
-    var sc := SwipeScroll.new()
-    sc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    add_child(sc)
     var c := CenterContainer.new()
-    c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    c.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    sc.add_child(c)
+    add_child(c)
+    c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     var v := VBoxContainer.new()
     v.alignment = BoxContainer.ALIGNMENT_CENTER
     v.add_theme_constant_override("separation", 14)

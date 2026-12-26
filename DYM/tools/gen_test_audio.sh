@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Generates small test files in every format DYM probes/decodes (needs ffmpeg). Output: tools/tests/audio/
 set -euo pipefail
-OUT_DIR="$(dirname "$0")/tests/audio"
-mkdir -p "$OUT_DIR"
-cd "$OUT_DIR"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+mkdir -p "$SCRIPT_DIR/tests/audio"
+cd "$SCRIPT_DIR/tests/audio"
 F="ffmpeg -hide_banner -loglevel error -y"
 # 4 s source: 440->880 Hz sweep, a noise burst, a silent gap, a 2nd tone (stereo, slightly different per channel)
 SRC="aevalsrc=exprs='0.5*sin(2*PI*(440+110*t)*t)+if(between(t,1.5,1.7),0.3*(random(0)-0.5),0)|0.4*sin(2*PI*660*t)*if(gt(t,2.5),1,0.3)*if(between(t,3.2,3.5),0,1)':s=44100:d=4"

@@ -1,4 +1,4 @@
-# Test report (Beta 0.3.0)
+# Test report (Beta 0.4.0)
 
 ## Run here (`bash tools/tests/run_all.sh`)
 | Suite | What it covers |
@@ -9,6 +9,9 @@
 | test_flac / test_wav | decoding and conversion vs ffmpeg |
 | test_probe | format detection and metadata vs ffprobe; corrupt and wrong extension |
 | test_latency | chirp detection with noise, echo, silence |
+| test_layers | split, trim, reorder, hide, rename data, migration |
+| test_colors | a red/blue level draws no other hue in notes and feedback |
+| test_media | GIF vs Pillow, MP4 validation, frame timing |
 | test_route | output device priority |
 | test_visual | event timing, seek = replay, colour fades, old levels, image/video identification |
 | test_containers | WebM/Matroska codecs, cover art, float AIFF |
@@ -40,3 +43,11 @@ docs/preview are approximations, not Godot screenshots.
 8. Swipe on Settings starting on a card, a button and a slider; open the Sync dialog and scroll it.
 9. Visual mode: add each event type, drag text on the preview, playtest, pause, replay.
 10. Import an .ogv video and confirm it is silent and the song stays in sync.
+
+## 0.4.0 checks on the phone (none of these has been run)
+11. Import an H.264 MP4 (short first, then 60 s). This is the riskiest part: it calls Android's
+    decoder from GDScript. Note any error text and how long it takes.
+12. Add three texts; edit each repeatedly; close the keyboard and tap the field again; press Back.
+13. Split a plain background twice and give each part a colour; playtest across the cuts.
+14. Set level colours to red and blue; tap, hold and miss notes. No other colour should appear.
+15. Miss three notes: the run must end.

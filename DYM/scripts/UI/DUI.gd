@@ -9,12 +9,7 @@ const INK := Color("151815")
 const PAPER := Color("f2f8e6")
 const NONE := Color(0, 0, 0, 0)
 
-const SKINS := {
-    "classic": {"bg": Color("eaf9d6"), "lane": Color("cfe597"), "note": Color("151815"), "long": Color("2b3a12"), "line": Color("a6cf3a"), "fx": Color("b4d84a")},
-    "midnight": {"bg": Color("0f120e"), "lane": Color("2a3326"), "note": Color("b4d84a"), "long": Color("7fb02a"), "line": Color("f2f8e6"), "fx": Color("b4d84a")},
-    "mono": {"bg": Color("ffffff"), "lane": Color("dddddd"), "note": Color("111111"), "long": Color("444444"), "line": Color("111111"), "fx": Color("999999")},
-}
-
+static var SKINS: Dictionary = LevelColors.presets_as_palettes()
 static func dark() -> bool:
     return Settings.ui_theme == "dark"
 static func bg() -> Color:
@@ -196,8 +191,6 @@ static func panel(col: Color, radius: int = 28, m: float = 16.0) -> PanelContain
 
 static func scroll_page(parent: Control, top: int = 70, bottom: int = 130) -> VBoxContainer:
     var sc := SwipeScroll.new()
-    sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
     parent.add_child(sc)
     sc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     var m := MarginContainer.new()
@@ -230,8 +223,6 @@ static func modal(host: Control, content: Control) -> Control:
     p.custom_minimum_size = Vector2(minf(view.x - 28.0, 440.0), 0)
     cc.add_child(p)
     var sc := SwipeScroll.new()
-    sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
     p.add_child(sc)
     content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     sc.add_child(content)
@@ -291,7 +282,9 @@ static func options(values: Array, current, labels: Dictionary, preview: String,
 static func switch_row(text: String, on: bool, cb: Callable) -> HBoxContainer:
     var row := HBoxContainer.new()
     row.add_theme_constant_override("separation", 12)
-    var l := DUI.wrap(lbl(text, 16))
+    var l: Label = lbl(text, 16)
+    l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     l.size_flags_vertical = Control.SIZE_FILL
     row.add_child(l)

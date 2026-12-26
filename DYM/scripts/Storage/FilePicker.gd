@@ -25,10 +25,17 @@ func pick(all_files: bool = false) -> void:
     _media = ""
     _open(all_files)
 
-## Images use the image filter. Video is unfiltered: providers label .ogv inconsistently.
+## kind: "image" | "video" | "gif" | "media" (any of them). The file is checked by its contents
+## afterwards; "media" is unfiltered.
 func pick_media(kind: String) -> void:
     _media = kind
-    _open(kind == "video")
+    _open(kind == "media")
+
+const MEDIA_FILTERS := {
+    "image": "*.png,*.jpg,*.jpeg,*.webp;Images;image/*",
+    "video": "*.mp4,*.ogv;Video;video/*",
+    "gif": "*.gif;GIF;image/gif",
+}
 
 func _title() -> String:
     return I18n.t("picker.title") if _media == "" else I18n.t("picker." + _media)
@@ -39,7 +46,7 @@ func _open(all_files: bool) -> void:
     _all = all_files
     if OS.get_name() == "Android":
         if DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE):
-            var filter := AUDIO_FILTER if _media == "" else "*.png,*.jpg,*.jpeg,*.webp;Images;image/*"
+            var filter: String = AUDIO_FILTER if _media == "" else MEDIA_FILTERS.get(_media, "")
             var filters := PackedStringArray() if all_files else PackedStringArray([filter])
             var err := DisplayServer.file_dialog_show(_title(), "", "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_FILE, filters, _native)
             if err == OK:
@@ -85,7 +92,9 @@ func _dialog(native: bool) -> void:
     if _media == "image":
         fd.add_filter("*.png,*.jpg,*.jpeg,*.webp", I18n.t("picker.image"))
     elif _media == "video":
-        fd.add_filter("*.ogv", I18n.t("picker.video"))
+        fd.add_filter("*.mp4,*.ogv", I18n.t("picker.video"))
+    elif _media == "gif":
+        fd.add_filter("*.gif", I18n.t("picker.gif"))
     elif _all:
         fd.add_filter("*", I18n.t("picker.all_files"))
     else:

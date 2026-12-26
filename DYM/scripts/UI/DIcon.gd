@@ -209,3 +209,22 @@ func _draw() -> void:
         _frame(c, u, w * 0.85, -9, -8, 9, 8)
         _poly(c, u, [[-8, 7], [-2, -1], [2, 4], [4, 1], [8, 7]])
         draw_circle(_p(c, u, 3.5, -3.5), 2.0 * u, col)
+    elif kind == "gif":
+        # animation: stacked film frames with a play mark
+        _frame(c, u, w * 0.8, -9, -5, 6, 9)
+        _line(c, u, w * 0.8, -5, -9, 10, -9)
+        _line(c, u, w * 0.8, 10, -9, 10, 5)
+        _poly(c, u, [[-4, -1], [-4, 6], [2, 2.5]])
+    elif kind == "split":
+        # cut the clip at the playhead: line down the middle, two halves apart
+        _line(c, u, w, 0, -10, 0, 10)
+        _frame(c, u, w * 0.8, -10, -5, -4, 5)
+        _frame(c, u, w * 0.8, 4, -5, 10, 5)
+    elif kind == "up":
+        _line(c, u, w * 1.1, 0, -8, 0, 8)
+        _line(c, u, w * 1.1, 0, -8, -7, -1)
+        _line(c, u, w * 1.1, 0, -8, 7, -1)
+    elif kind == "down":
+        _line(c, u, w * 1.1, 0, -8, 0, 8)
+        _line(c, u, w * 1.1, 0, 8, -7, 1)
+        _line(c, u, w * 1.1, 0, 8, 7, 1)

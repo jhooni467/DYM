@@ -94,18 +94,11 @@ func _ready() -> void:
     notes_box.add_theme_constant_override("separation", 8)
     notes_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
     v.add_child(notes_box)
-    # Toolbar groups. On narrow phones they wrap into several rows; keep that area independently
-    # scrollable so it never pushes the note timeline off-screen or steals timeline gestures.
-    var tool_scroll := SwipeScroll.new()
-    tool_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    tool_scroll.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-    tool_scroll.custom_minimum_size.y = 64.0 if get_viewport_rect().size.x >= 760.0 else 116.0
-    notes_box.add_child(tool_scroll)
+    # toolbar groups
     var bar := HFlowContainer.new()
-    bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     bar.add_theme_constant_override("h_separation", 8)
     bar.add_theme_constant_override("v_separation", 8)
-    tool_scroll.add_child(bar)
+    notes_box.add_child(bar)
     var g1 := _group(bar)
     for it in TOOLS:
         var b := DUI.tool_btn(str(it[1]), I18n.t("tip." + str(it[0])), 52)
@@ -344,7 +337,7 @@ func _playtest() -> void:
     set_process(false)
     if visual != null:
         visual.close_sheet()
-        visual.back.show_time([], 0.0, false)     # releases the preview video while playing
+        visual.release_video()     # no preview video decoding while playing
     _game = TilesGame.new()
     _game.app = app
     add_child(_game)
@@ -367,7 +360,7 @@ func on_back() -> void:
         _game.on_back()
         return
     if visual != null and visual.has_sheet():
-        visual.close_sheet()
+        visual.handle_back()
         return
     Music.stop()
     Store.save_level(level)

@@ -46,3 +46,14 @@ them never reached the ScrollContainer; HSlider and SpinBox consumed it; dialogs
 The check reads the Matroska signature, so the selected file really was WebM (commonly Opus from a
 downloader, sometimes named .mp3). It is not one of the five supported formats and is still not
 playable; the message now says what is inside and what to do.
+
+## 0.4.0
+- **Green / lime in levels:** the palettes carried a lime `fx` colour used by hit rings, flashes,
+  particles, holds and glow, which colour events could not change; confetti, victory banner and two
+  backdrops hardcoded lime. All level colours now come from `LevelColors`; feedback follows the notes.
+- **MP4 failing:** rejected on purpose, as Godot only decodes Theora.
+- **Text editor freezing (from reading the code, not reproduced):** the sheet moved when the field
+  got focus, so controls shifted under the finger; and a focused field did not reopen a closed
+  keyboard until something else took focus.
+- **Only one element reachable:** the timeline had one row per type, so same-type clips were drawn
+  on top of each other, and the preview could not select anything.

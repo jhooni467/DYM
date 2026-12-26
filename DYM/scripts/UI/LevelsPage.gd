@@ -153,6 +153,7 @@ func _info(l: Dictionary) -> void:
     var cur: String = str(l["skin"]) if str(l["skin"]) != "" else "default"
     c.add_child(DUI.options(skins, cur, skin_l, "palette", 2, func(o):
         l["skin"] = "" if o == "default" else o
+        l["colors"] = {} if o == "default" else LevelColors.PRESETS[o].duplicate()
         Store.save_level(l, false)))
     var row := HBoxContainer.new()
     row.add_theme_constant_override("separation", 8)

@@ -29,7 +29,8 @@ func new_level(lname: String, song: Dictionary) -> Dictionary:
     var now := Time.get_unix_time_from_system()
     return {"id": "lv%d_%d" % [int(now), randi() % 100000], "name": lname, "song": song,
         "bpm": 120.0, "offset": 0.0, "notes": [], "diff": 1, "skin": "", "fav": false,
-        "created": now, "edited": now, "opened": 0.0, "best": null, "pack": "tiles", "version": 1}
+        "created": now, "edited": now, "opened": 0.0, "best": null, "pack": "tiles", "version": 1,
+        "colors": LevelColors.for_new(Settings.skin)}
 
 func get_level(id: String) -> Variant:
     for l in levels:
@@ -74,8 +75,7 @@ func delete_all() -> void:
         DirAccess.remove_absolute(SONG_DIR + f)
     for f in DirAccess.get_files_at(AudioLoader.CACHE_DIR):
         DirAccess.remove_absolute(AudioLoader.CACHE_DIR + f)
-    for f in DirAccess.get_files_at(MediaStore.DIR):
-        DirAccess.remove_absolute(MediaStore.DIR + f)
+    MediaStore.clear_all()
     levels.clear()
 
 func difficulty(l: Dictionary) -> int:

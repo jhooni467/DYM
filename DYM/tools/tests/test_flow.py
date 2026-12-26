@@ -70,13 +70,19 @@ check("notes end long before the song: results 1.5 s after the last note", r == 
 notes = [(1.0 + i * 0.3, i % 4, 0.0) for i in range(40)]
 j, f = mk(notes)
 r, w = play(j, f, 20.0, hit=False)
-check("missing notes empties the energy bar -> defeat mid-song", r == "defeat" and w < 12.0 and j.health == 0.0, f"after {j.n_miss} misses at {w:.2f}s")
+check("third missed note ends the run (exactly 3 lives)", r == "defeat" and j.n_miss == 3 and j.lives == 0 and w < 4.0, f"after {j.n_miss} misses at {w:.2f}s")
+j2, f2 = mk(notes)
+for i, n in enumerate(j2.notes):
+    if i >= 2: n["s"] = 1
+j2.n_perf = 38
+r2, w2 = play(j2, f2, 20.0, hit=False)
+check("two mistakes leave one life and do not end the run", r2 == "victory" and j2.lives == 1 and j2.n_miss == 2, f"lives {j2.lives}")
 j, f = mk(notes, fail=False)
 r, w = play(j, f, 20.0, hit=False)
 check("playtest / no-fail: same misses never lose", r == "victory")
 j, f = mk(notes)
 r, w = play(j, f, 20.0)
-check("perfect run -> victory, full energy", r == "victory" and j.health == 100.0 and j.n_perf == 40)
+check("perfect run -> victory, full energy", r == "victory" and j.lives == 3 and j.n_perf == 40)
 j, f = mk([(2.0, 0, 0.0), (3.0, 1, 0.0)])
 r, w = play(j, f, 10.0, hit=False)
 check("tiny level with nothing hit is a defeat, not a celebrated win", r == "defeat")

@@ -5,7 +5,8 @@ extends Control
 
 const COUNT := 90
 const LIFE := 3.2
-const COLORS := [Color("b4d84a"), Color("eaf9d6"), Color("151815"), Color("ffffff"), Color("f2c14e")]
+## Set by the game from the level palette.
+var colors: Array = [Color.WHITE]
 
 var _pieces: Array = []
 var _age := 0.0
@@ -21,7 +22,7 @@ func _ready() -> void:
         if side < 2:
             pos = Vector2(0.0 if side == 0 else area.x, area.y * 0.85)
             vel = Vector2(randf_range(60.0, 320.0) * (1.0 if side == 0 else -1.0), randf_range(-900.0, -420.0))
-        _pieces.append({"p": pos, "v": vel, "a": randf() * TAU, "s": randf_range(-7.0, 7.0), "c": COLORS[i % COLORS.size()], "w": randf_range(7.0, 12.0)})
+        _pieces.append({"p": pos, "v": vel, "a": randf() * TAU, "s": randf_range(-7.0, 7.0), "c": colors[i % colors.size()], "w": randf_range(7.0, 12.0)})
 
 func _process(delta: float) -> void:
     _age += delta

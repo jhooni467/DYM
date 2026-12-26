@@ -1,13 +1,17 @@
+# DYM Beta 0.4.0 - changelog
+
+**Not parsed or run in Godot, no APK built, nothing tried on a phone.** See docs/TEST_REPORT.md.
+
+- Visual editor rebuilt around layers: one per element; select (also by tapping the preview),
+  rename, hide, reorder, duplicate, delete. Layer timeline with trim, move, zoom and Split.
+- One full-screen panel per element with its own live preview, confirm and cancel.
+- Text panel rebuilt to fix the freeze; font, size, colour, alignment, outline, animations.
+- Overlays: images, GIF (own decoder), MP4 (frames made by Android's decoder), OGV, text, effects.
+- Custom colour picker (hue ring, square, HEX, RGB, saved and recent) and per-level colours.
+- Fixed: lime / app colours appearing in levels (hit effects, holds, particles, confetti, backdrops).
+- 3 lives instead of the energy bar, also in the editor playtest. New levels use a neutral palette.
+
 # DYM Beta 0.3.0 - changelog
-
-## Post-0.3.0 scrolling patch
-- Improved shared `SwipeScroll`: explicit vertical auto mode, shorter touch deadzone, focus-following
-  for text inputs, clipping, and consistent full-size layout in pages and dialogs.
-- Made the Online placeholder scroll safely on short screens / with longer localized text.
-- Made the Notes editor toolbar independently scrollable on narrow phones; the note timeline and its
-  drag gestures remain outside that scroll area.
-- Runtime touch behavior still requires an Android device test; this environment has no Godot binary.
-
 
 **This version has not been parsed or run in Godot, and no APK was built.** See docs/TEST_REPORT.md.
 

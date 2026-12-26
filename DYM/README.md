@@ -1,4 +1,4 @@
-# DYM - Draw Your Music (Beta 0.3.0)
+# DYM - Draw Your Music (Beta 0.4.0)
 
 Native Android rhythm game made with **Godot (GDScript, Compatibility renderer)**.
 One gameplay pack: **Tiles** (4 lanes, tap + long notes) and a full level editor.
