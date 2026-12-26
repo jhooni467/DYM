@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'DYM-0.4.0-source-fixed.zip'
+      - 'ci/fix_dym_040.py'
       - '.github/workflows/import-dym-0.4.0.yml'
   workflow_dispatch:
 
