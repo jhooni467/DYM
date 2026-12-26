@@ -61,11 +61,11 @@ jobs:
               print(f"Project root: {project_dir}")
           PY
           mkdir -p "$RUNNER_TEMP/DYM"
-          cp -a "\${{ steps.source.outputs.project_dir }}/." "$RUNNER_TEMP/DYM/"
+          cp -a "${{ steps.source.outputs.project_dir }}/." "$RUNNER_TEMP/DYM/"
           test -s "$RUNNER_TEMP/DYM/project.godot"
 
       - name: Verify Android package and beta version
-        working-directory: \${{ runner.temp }}/DYM
+        working-directory: ${{ runner.temp }}/DYM
         shell: bash
         run: |
           set -euo pipefail
@@ -117,18 +117,18 @@ jobs:
           set -euo pipefail
           BASE="https://github.com/godotengine/godot-builds/releases/download/$GODOT_VERSION"
           mkdir -p "$RUNNER_TEMP/godot" "$RUNNER_TEMP/templates"
-          wget -q "$BASE/Godot_v\${GODOT_VERSION}_linux.x86_64.zip" -O "$RUNNER_TEMP/godot.zip"
-          wget -q "$BASE/Godot_v\${GODOT_VERSION}_export_templates.tpz" -O "$RUNNER_TEMP/templates.tpz"
+          wget -q "$BASE/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -O "$RUNNER_TEMP/godot.zip"
+          wget -q "$BASE/Godot_v${GODOT_VERSION}_export_templates.tpz" -O "$RUNNER_TEMP/templates.tpz"
           unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
-          sudo install -m 0755 "$RUNNER_TEMP/godot/Godot_v\${GODOT_VERSION}_linux.x86_64" /usr/local/bin/godot
-          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/\${GODOT_VERSION//-/.}"
+          sudo install -m 0755 "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}_linux.x86_64" /usr/local/bin/godot
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/${GODOT_VERSION//-/.}"
           mkdir -p "$TEMPLATE_DIR"
           unzip -q "$RUNNER_TEMP/templates.tpz" -d "$RUNNER_TEMP/templates"
           cp -a "$RUNNER_TEMP/templates/templates/." "$TEMPLATE_DIR/"
           godot --version
 
       - name: Check optional project tools and fonts
-        working-directory: \${{ runner.temp }}/DYM
+        working-directory: ${{ runner.temp }}/DYM
         shell: bash
         run: |
           set -euo pipefail
@@ -161,7 +161,7 @@ jobs:
           SETTINGS
 
       - name: Import and validate Godot project
-        working-directory: \${{ runner.temp }}/DYM
+        working-directory: ${{ runner.temp }}/DYM
         shell: bash
         run: |
           set -euo pipefail
@@ -182,7 +182,7 @@ jobs:
           tail -n 50 "$RUNNER_TEMP/dym-logs/editor.log"
 
       - name: Export and verify Android APK
-        working-directory: \${{ runner.temp }}/DYM
+        working-directory: ${{ runner.temp }}/DYM
         shell: bash
         run: |
           set -euo pipefail
@@ -201,7 +201,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: DYM-0.4.0-beta4-debug-apk
-          path: \${{ runner.temp }}/DYM/build/DYM-0.4.0-beta4-debug.apk
+          path: ${{ runner.temp }}/DYM/build/DYM-0.4.0-beta4-debug.apk
           if-no-files-found: error
           retention-days: 14
 
@@ -209,7 +209,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: DYM-0.4.0-beta4-source
-          path: \${{ runner.temp }}/DYM/
+          path: ${{ runner.temp }}/DYM/
           if-no-files-found: error
           retention-days: 7
 
